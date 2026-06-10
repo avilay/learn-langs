@@ -136,15 +136,18 @@ fn function_demo() {
         headline: String::from("Inside the crisis at Carta"),
         location: String::from("Silicon Valley"),
         author: String::from("The Information"),
-        content: String::from("Carta co-founder Henry Ward once envisioned his CartaX—a secondary market brokerage service that would match smaller buyers and sellers of secondary stock—as the next Nasdaq."),
+        content: String::from(
+            "Carta co-founder Henry Ward once envisioned his CartaX—a secondary market brokerage service that would match smaller buyers and sellers of secondary stock—as the next Nasdaq.",
+        ),
     };
     // cat(&article, &tweet); -> Both the items need to be of the same concrete type
     println!("{}", cat(&article, &news));
 
     let s = create_summarizable();
     // The following won't work, the only thing I can call on s is .summarize()
+    // and .by()
     // println!("{}", s.username);
-    println!("{}", s.summarize());
+    println!("{} by {}", s.summarize(), s.by());
 }
 
 fn main() {

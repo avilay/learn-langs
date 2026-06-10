@@ -88,7 +88,7 @@ impl Point<f32> {
 fn struct_generic_demo() {
     let p = Point { x: 1.0, y: 1.0 };
     p.foo();
-    println!("{}", p.x);
+    println!("{}", p.x());
     // The following will not work because p is Point<f64> and distance_from_origin
     // is only defined for Point<f32>
     // println!("{}", p.distance_from_origin())

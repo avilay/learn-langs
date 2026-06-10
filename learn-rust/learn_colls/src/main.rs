@@ -1,51 +1,5 @@
 #![allow(dead_code)]
-
-use std::collections::HashMap;
-
-fn dict_demo() {
-    // No need to specify the type, Rust will figure it out after my first insert
-    let mut dict = HashMap::new();
-    dict.insert("one".to_string(), 1);
-    dict.insert("two".to_string(), 2);
-    let key = String::from("one");
-    // I could've written the following three lines as -
-    // let score = dict.get(&key).copied().unwrap_or(0);
-    let score = dict.get(&key);
-    let score = score.copied();
-    let score = score.unwrap_or(0);
-    println!("{score}");
-
-    // This will be unordered.
-    for (key, value) in &dict {
-        println!("{key}: {value}");
-    }
-
-    // by default .insert will overwrite existing values
-    dict.insert("one".to_string(), 100);
-    println!("{:?}", dict);
-
-    // I can do conditional insert, where new value is inserted only if the key
-    // did not exist - the below code is equivalent to -
-    // if key not in dict:
-    //   dict[key] = val
-    dict.entry("one".to_string()).or_insert(1);
-    dict.entry("three".to_string()).or_insert(3);
-    println!("{:?}", dict);
-
-    // I can use the fact that or_insert returns a mutable reference to the value
-    // to update existing values
-    let mut hsh = HashMap::new();
-    hsh.insert("units".to_string(), vec![1, 2, 3]);
-    hsh.insert("tens".to_string(), vec![10, 20, 30]);
-    let units = hsh.entry("units".to_string()).or_insert(vec![]);
-    units.push(4);
-    println!("{:?}", hsh);
-
-    // Another example where the value is copy value
-    let one = dict.entry("one".to_string()).or_insert(1);
-    *one = 1000;
-    println!("{:?}", dict);
-}
+pub mod learn_dict;
 
 fn vectors_demo() {
     let mut cookies = vec![
@@ -121,6 +75,5 @@ fn vectors_demo() {
 }
 
 fn main() {
-    // vectors_demo();
-    dict_demo();
+    learn_dict::ex1();
 }
