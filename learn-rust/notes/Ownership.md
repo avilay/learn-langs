@@ -168,6 +168,18 @@ refval = &neworig;  // ERROR: cannot assign twice to immutable variable `refval`
 
 This is the same error I'd get when I make any immutable binding point to a different value. We saw this before as well.
 
+Binding and reference are two orthgonal concepts:
+
+* axis 1 - the binding: "can I mutate *this variable*?"
+* axis 2 - the reference: "does *reference* grant mutation right?"
+
+| Declaration         | Reassign the variable? | Mutate through it? |
+| ------------------- | ---------------------- | ------------------ |
+| `let x: &T`         | ❌                      | ❌                  |
+| `let mut x: &T`     | ✅                      | ❌                  |
+| `let x: &mut T`     | ❌                      | ✅                  |
+| `let mut x: &mut T` | ✅                      | ✅                  |
+
 ### Reference
 
 All the interesting borrow checker semantics flow from whether the reference itself is mutable or not. There are four distinct cases here:

@@ -87,7 +87,7 @@ func0 x >>= func1
 = func1 v0
 ```
 
-The main difference between a functors `map` function and a Monad's bind operator is that the functor can be used to chain functions that take in "raw" inputs and return "raw" inputs, whereas Monads can be used to chain functions that take in "raw" inputs but return "wrapped" values. Lets take the following illustrative example:
+The main difference between a functors `fmap` function and a Monad's bind operator is that the functor can be used to chain functions that take in "raw" inputs and return "raw" outputs, whereas Monads can be used to chain functions that take in "raw" inputs but return "wrapped" outputs. Lets take the following illustrative example:
 
 ```haskell
 reciprocal :: Int -> Maybe Float
