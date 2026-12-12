@@ -229,8 +229,6 @@ c.flavor = "Snicker Doodle"  # will be a type error
 
 The `ClassVar[T]` syntax is based on Generics discussed later in this note.
 
-
-
 ## Generators and Iterators
 
 An `Iterator` is more specific than an `Iterable` so it is better to choose that when faced with a choice.
@@ -288,12 +286,14 @@ portfolio(appl=100, msft=110)
 
 ### Basic Form
 
-The basic form is - `Callable[[input_type_1, input_type_2, input_type_3, ...], outupt_type]`
+The basic form is `Callable[<inputs>, OUTPUT_TYPE]` where `<inputs>` are the input types, and `OUTPUT_TYPE` is the output type. The inputs can take the following forms:
 
-```python
-your_function: Callable[[int, str], float]
-your_function = my_function
-```
+| `<inputs>`            | Meaning                                                      |
+| --------------------- | ------------------------------------------------------------ |
+| `[int, str]`          | An explicit list of input parameter types, which can have zero, one, or many entries. Examples:<br /> * `Callable[[int, str], bool]` is a function that takes in two parameters or type `int` and `str` and outputs a boolean.<br />* `Callable[[], int]` is a function that takes in no inputs and outputs an integer.<br />* `Callable[[float], int]` is a function that takes in a single float input and outputs an integer. |
+| `...`                 | Any parameters at all. Examples:<br />* `Callable[..., int]` is a function that takes in any number and types of inputs and outputs an integer. |
+| `P` (a `ParamSpec`)   | A whole captured parameter list. This is not a single parameter with a single type, but rather the full list of positional and named `args` and `kwargs` with different types. `Callable[P, R]` is a function that takes in any number and types of input and outputs a type `R`. If I have a function `def greet(name: str, *, loud: bool = False) → str: ...` then `P` binds to `(name: str, *, loud: bool = False)` and `R` to `str`. However, I have to declare `P` as a `ParamSpec` somewhere. See examples below. |
+| `Concatenate[int, P]` | Add a fixed leading parameter followed by a captured list.   |
 
 These are useful when I have a higher-order function that takes in another function as input or outputs another function.
 
@@ -303,6 +303,41 @@ def register(n: int, err_callback: Callable[[int, str], float]) -> float:
 ```
 
 The most general function type is `Callable[..., Any]` which means that this function can take in any number of arguments and can return any type. It is technically correct to annotate any function with this type. 
+
+#### `ParamSpec` Examples
+
+When using a full parameter specification in the function annotation, I need to somehow specify that `P` is the `ParamSpec`. 
+
+```python
+def logged[**P, R](func: Callable[P, R]) -> Callable[P, R]:
+  def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+    print("calling", func.__name__)
+    return func(*args, **kwargs)
+  return wrapper
+```
+
+Here using the `**` notation I am declaring `P` as a parameter specification. I can then refer to the positional arguments as `P.args` and keyword arguments as `P.kwargs` as show in the `wrapper` function definition.
+
+```python
+type Flag[**P] = Callable[P, bool]
+
+def invoke(flag: Flag[[int, str]], arg1: int, arg2: str) -> None:
+    if flag(arg1, arg2):
+        print("Flagging!!")
+    else:
+        print("Clear to go.")
+
+def feature_flag(x: int, y: str) -> bool:
+    return 10 < x < 20 and y in ("hello", "hi")
+
+invoke(feature_flag, 15, "hello")
+```
+
+Because the only type parameter in `invoke` is the `ParamSpec`, it is ok to omit the inner brackets:
+
+```python
+def inovke(flag: Flat[int, str], arg1: int, arg2: str) -> None: ...
+```
 
 ### Limitations
 
@@ -572,6 +607,7 @@ from typing import Final, final
 PI: Final[float] = 3.14
 
 # type of E is Literal[float]
+# This is WRONG! TODO: Fix this example
 E: Final = 2.72
 ```
 
@@ -674,6 +710,8 @@ first[int]((1, 2))  # Syntax error
 ```
 
 ### Upper Bounds
+
+==TODO==
 
 ### Functions - Protocols, Generics, and Generic Protocols
 
@@ -890,9 +928,53 @@ do_set(Second())  # type error!
 
 ![type_variance](./imgs/type_variance.png)
 
+When reasoning about type variance with functions, it is easy to lose sight of the basic semantics of parameter definition and argument passing. Let's say I have a function `def foo(a: A) → None` where its parameter is of type `A`. When calling this function, the only thing that matters is whether its argument type is a subtype of its parameter. So I can call this with `foo(B())` because `B` is a subtype of `A`. However, if I have a function `def bar(b: B) → None`, then I cannot call it with `bar(A())` because the argument's type is `A`, which is not a subtype of the parameter's type `B`.
 
+Let's say I have a generic function with generic type `T` showing up somewhere in there. Then depending on where `T` appears, it's inferred variance changes. The heuristic is that if `T` is a return type, it will keeps its variance. If it is a parameter type, it will flip its variance, i.e., a covariant type becomes contravariant and vice-versa, and an invariant type remains invariant.
 
+* If I have a function `int → T`, then I can replace `int → A` with `int → B`. A covariant `T` remains covariant.
+* If I have a function `T → int`, then I can replace `B → int` with `A → int`. A covariant `T` becomes contravariant. 
+* If I hava higher order function  `(T → int) → bool`, I can replace `(A → int) → bool` with `(B → int) → bool`. A covariant `T` remains covariant! This is because a covariant `T` makes the first parameter `T → int` contravariant. When it appears as a parameter, it will flip its variance and become covariant!
 
+The same logic applies when `T` is wrapped in some container. Lets consider two containers `list[T]` which is invariant, and `Sequence[T]` which is covariant. `list` is invariant because it supports both reads and writes. If I have a `ary: list[int]`, I can easily do `ary.append("haha")`, this will break its type. This is why Python keeps `list[T]` as invariant. `list[A]` cannot be replaced with `list[B]` or vice-versa. OTOH - `Sequence[T]` is supposed to be read-only, so it can afford to be covariant.
+
+* If I have a function `int → Sequence[T]`, then a covariant `T` remains covariant. I can replace `int → Sequence[A]` with `int → Sequence[B]`. If I have a function `int → list[T]`, then `T` becomes invariant, I cannot replace `int → list[A]` with `int → list[B]` or vice-versa.
+* If I have a function `Sequence[T] → int`, then a covariant `T` becomes contravariant. I can replace `Sequence[B] → int` with `Sequence[A] → int`. If I have a function `list[T] → int`, then `T` becomes invariant.
+
+So far we have dealt with covariant types `A` and `B`. Let's come up with a type that is itself contravariant.
+
+```python
+class Sink[T]:
+  def send(self, item: T) -> None: ...
+```
+
+`Sink[T]` is a contravariant type because of its `.send()` method which takes in `T` as a parameter. This means that `Sink[A]` is a subtype of `Sink[B]`. 
+
+If I have a function `def bar(sink: Sink[B]) → None`, then I can call it with `bar(Sink[A]())` because the argument's type `Sink[A]` is a subtype of the parameter's type `Sink[B]`. But a function `def foo(sink: Sink[A]) → None` cannot be called with `foo(Sink[B]())`. 
+
+Now let's reason about a function `Sink[T] → int`. `Sink[T]` is contravariant, but because it appears as an input param, the variance will flip, so `T` will be inferred as covariant. This means `Sink[A] → int` can be replaced with `Sink[B] → int`.
+
+We can also define an invariant type -
+
+```python
+class Both[T]:
+	def send(self, item: T) -> None: ...
+  def recv(self) -> T: ...
+```
+
+Here, because `T` appears as both input param and return type, `Both[T]` is invariant.
+
+And of course it is easy enough to define a generic class that is covariant -
+
+```python
+class Box[T]:
+  def __init__(self, v: T):
+    self.v: Final = v
+```
+
+### Unions and Type Variance
+
+<img src="./imgs/union_type_variance.png" alt="union-type-invariance" style="zoom:50%;" />
 
 ---
 

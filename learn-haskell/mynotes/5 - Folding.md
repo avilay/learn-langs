@@ -199,14 +199,20 @@ R(-, 0, [1, 2, 3]) = 1 - (2 - (3 - 0))
 $$
 Crazy subtract -
 $$
+\begin{align}
 L(\ominus, 0, [1, 2, 3]) &= ((0 \ominus 1) \ominus 2) \ominus 3 \\
 &\equiv 3 - (2 - (1 - 0)) \\
-\\
+\end{align}
+$$
+$$
+\begin{align}
 R(\ominus, 0, [1, 2, 3]) &= 1 \ominus (2 \ominus (3 \ominus 0)) \\
 &\equiv 1 \ominus (2 \ominus (0 - 3)) \\
 &= 1 \ominus ((0 - 3) - 2) \\
 &= ((0 - 3) - 2) - 1
+\end{align}
 $$
+
 From this it is clear to see that `foldl` with crazy subtract is equivalent to `foldr` with normal subtract but with reversed iterable and vice-versa!
 $$
 L(-, 0, [1, 2, 3]) = ((0 - 1) - 2) - 3 \\
